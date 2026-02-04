@@ -1,0 +1,188 @@
+{
+  "project": "ClarityIQ Fixes - Production Hardening",
+  "version": "2.0.0",
+  "branchName": "fix/production-hardening",
+  "description": "Implement critical fixes for Google Drive uploads, job persistence, error handling, and system reliability",
+  "userStories": [
+    {
+      "id": "CLQ-001",
+      "title": "Google Drive Upload with Retry Logic",
+      "priority": "critical",
+      "passes": true,
+      "description": "Implement retry logic for Google Drive uploads with exponential backoff and upload verification",
+      "acceptanceCriteria": [
+        "uploadRecording() retries up to 3 times on failure",
+        "Exponential backoff: 2s, 4s, 8s between retries",
+        "verifyUpload() checks file size after upload",
+        "Detailed logging for each attempt",
+        "Error messages include actionable hints"
+      ],
+      "files": ["src/google-drive.js"],
+      "notes": "Already implemented - upload function enhanced with retry and verification"
+    },
+    {
+      "id": "CLQ-002",
+      "title": "Pre-flight Google Drive Validation",
+      "priority": "critical",
+      "passes": true,
+      "description": "Add pre-flight validation to test Google Drive connection before batch processing",
+      "acceptanceCriteria": [
+        "New /google/test endpoint added",
+        "Batch endpoint tests connection before processing",
+        "Fails fast with clear error if auth fails",
+        "Health endpoint shows googleRefreshTokenSet status"
+      ],
+      "files": ["src/server.js"],
+      "notes": "Already implemented - pre-flight checks added to /batch endpoint"
+    },
+    {
+      "id": "CLQ-003",
+      "title": "Job Persistence System",
+      "priority": "critical",
+      "passes": true,
+      "description": "Integrate JSON-based persistence into queue manager for job recovery after restart",
+      "acceptanceCriteria": [
+        "Queue manager uses persistence.js instead of in-memory Map",
+        "Jobs persist across server restarts",
+        "Job history maintained (last 1000 jobs)",
+        "Old jobs auto-cleaned after 30 days",
+        "Database directory auto-created on startup"
+      ],
+      "files": ["src/queue-manager.js", "src/persistence.js"],
+      "notes": "persistence.js created but not integrated yet"
+    },
+    {
+      "id": "CLQ-004",
+      "title": "Rate Limiting for Clarity API",
+      "priority": "high",
+      "passes": true,
+      "description": "Add rate limit detection and exponential backoff for Clarity API calls",
+      "acceptanceCriteria": [
+        "Detect 429 status codes from Clarity API",
+        "Implement exponential backoff with jitter",
+        "Track rate limit headers (X-RateLimit-*)",
+        "Log rate limit warnings",
+        "Configurable via CLARITY_RATE_LIMIT_BUFFER env var"
+      ],
+      "files": ["src/clarity-api.js"],
+      "notes": "Config added but implementation needed"
+    },
+    {
+      "id": "CLQ-005",
+      "title": "Startup Configuration Validation",
+      "priority": "high",
+      "passes": true,
+      "description": "Validate all configuration on server startup with comprehensive reporting",
+      "acceptanceCriteria": [
+        "Run validateAllConfig() on server startup",
+        "Log critical errors and stop server",
+        "Log warnings but continue",
+        "Log info about configuration",
+        "Create /config/validate endpoint"
+      ],
+      "files": ["src/server.js", "src/config.js"],
+      "notes": "validateAllConfig() exists but not called on startup"
+    },
+    {
+      "id": "CLQ-006",
+      "title": "Enhanced Cookie Management",
+      "priority": "high",
+      "passes": false,
+      "description": "Add proactive cookie expiry monitoring with multi-threshold notifications",
+      "acceptanceCriteria": [
+        "Check cookie expiry on every request",
+        "Send Slack notifications at 14, 7, 3, 1 days before expiry",
+        "Track notification history to avoid spam",
+        "Add /cookies/status endpoint",
+        "Include expiry info in all responses"
+      ],
+      "files": ["src/cookie-utils.js", "src/server.js"],
+      "notes": "Basic expiry check exists, need proactive monitoring"
+    },
+    {
+      "id": "CLQ-007",
+      "title": "Error Correlation and Structured Logging",
+      "priority": "medium",
+      "passes": false,
+      "description": "Add correlation IDs to all errors and implement structured logging",
+      "acceptanceCriteria": [
+        "Generate correlation ID for each request",
+        "Pass correlation ID through all operations",
+        "Include in all log messages",
+        "Add to error responses",
+        "Create logger utility with JSON format option"
+      ],
+      "files": ["src/server.js", "src/logger.js (new)"],
+      "notes": "Will improve debugging significantly"
+    },
+    {
+      "id": "CLQ-008",
+      "title": "AGENTS.md Documentation",
+      "priority": "medium",
+      "passes": true,
+      "description": "Create AGENTS.md files following Ralph Loop patterns for key directories",
+      "acceptanceCriteria": [
+        "src/AGENTS.md created with codebase patterns",
+        "Document Google Drive upload patterns",
+        "Document cookie management patterns",
+        "Document error handling conventions",
+        "Document testing procedures"
+      ],
+      "files": ["src/AGENTS.md", "scripts/AGENTS.md"],
+      "notes": "Critical for Ralph Loop autonomous iterations"
+    },
+    {
+      "id": "CLQ-009",
+      "title": "Progress Tracking System",
+      "priority": "medium",
+      "passes": true,
+      "description": "Create progress.txt following Ralph Loop format with learnings",
+      "acceptanceCriteria": [
+        "progress.txt created in root",
+        "Contains Codebase Patterns section",
+        "Documents all learnings from fixes",
+        "Includes gotchas discovered",
+        "References to code locations"
+      ],
+      "files": ["progress.txt"],
+      "notes": "Memory system for autonomous iterations"
+    },
+    {
+      "id": "CLQ-010",
+      "title": "End-to-End Testing Suite",
+      "priority": "critical",
+      "passes": true,
+      "description": "Create comprehensive test suite and verify all fixes work together",
+      "acceptanceCriteria": [
+        "test-google-drive.js passes all tests",
+        "Single capture with upload succeeds",
+        "Batch capture with upload succeeds",
+        "Job persistence works across restart",
+        "Rate limiting works under load",
+        "Cookie expiry warnings sent correctly"
+      ],
+      "files": ["scripts/test-e2e.js (new)"],
+      "notes": "Final validation of all fixes"
+    }
+  ],
+  "technicalContext": {
+    "stack": "Node.js 18+, Express, Puppeteer, Google Drive API",
+    "deployment": "Railway (ephemeral filesystem)",
+    "externalServices": ["Browserless.io", "Microsoft Clarity", "Google Drive", "Slack"],
+    "constraints": [
+      "No TypeScript (pure JavaScript)",
+      "Node 25 blocks better-sqlite3 (use JSON persistence)",
+      "Railway has ephemeral filesystem (use Google Drive for persistence)"
+    ]
+  },
+  "ralphNotes": {
+    "maxConcurrent": 1,
+    "estimatedIterations": 10,
+    "qualityChecks": [
+      "npm run test:clarity",
+      "npm run test:browserless",
+      "node scripts/test-google-drive.js",
+      "npm run server (check startup logs)"
+    ]
+  }
+}

@@ -1,0 +1,818 @@
+{
+  "name": "ClarityIQ - Google Form Queue + Email",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1456283890,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit#gid=1456283890"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -8032,
+        -128
+      ],
+      "id": "31ad8831-7ca8-467c-be9c-bbc71fbc355a",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "HPkA96L1B1HN3T7h",
+          "name": "Google Sheets Trigger account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "row",
+              "value": "={{$json.row}}"
+            },
+            {
+              "name": "customerName",
+              "value": "={{ $json['Customer Name'] }}"
+            },
+            {
+              "name": "email",
+              "value": "={{ $json['Email Address'] }}"
+            },
+            {
+              "name": "clarityToken",
+              "value": "={{ $json['Clarity API Token'] }}"
+            },
+            {
+              "name": "projectId",
+              "value": "={{ $json['Clarity Project ID'] }}"
+            },
+            {
+              "name": "clarityCookies",
+              "value": "={{ $json['Clarity Cookies JSON'] }}"
+            },
+            {
+              "name": "startDate",
+              "value": "={{ $json['Start Date'] || '' }}"
+            },
+            {
+              "name": "endDate",
+              "value": "={{ $json['End Date'] || '' }}"
+            },
+            {
+              "name": "maxRecordings",
+              "value": "={{ $json['Max Recordings'] || 50 }}"
+            },
+            {
+              "name": "maxConcurrent",
+              "value": "={{ $json['Max Concurrent'] || 2 }}"
+            },
+            {
+              "name": "queueMode",
+              "value": "={{ $json['Queue Mode'] || 'Queued (async)' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Parse Form Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        -7808,
+        -128
+      ],
+      "id": "fbdc5300-7c94-4dcf-a20f-32879a779a13"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://clarity-automation-production.up.railway.app//batch",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "count",
+              "value": "={{ $json.maxRecordings }}"
+            },
+            {
+              "name": "maxConcurrent",
+              "value": "={{ $json.maxConcurrent }}"
+            },
+            {
+              "name": "startDate",
+              "value": "={{ $json.startDate }}"
+            },
+            {
+              "name": "endDate",
+              "value": "={{ $json.endDate }}"
+            },
+            {
+              "name": "clarityToken",
+              "value": "={{ $json.clarityToken }}"
+            },
+            {
+              "name": "projectId",
+              "value": "={{ $json.projectId }}"
+            },
+            {
+              "name": "clarityCookies",
+              "value": "={{ $json.clarityCookies }}"
+            },
+            {
+              "name": "uploadToGdrive",
+              "value": "true"
+            },
+            {
+              "name": "async",
+              "value": "={{ $json.queueMode === 'Queued (async)' }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "name": "Queue Batch Capture",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -7360,
+        -128
+      ],
+      "id": "43c1c9bc-ef93-4ebb-99e5-e5ca7ff64a1c"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU",
+          "mode": "list",
+          "cachedResultName": "ClarityIQ Response Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1456283890,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit#gid=1456283890"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $('Parse Form Data').item.json['Timestamp'] || $json['Timestamp'] }}",
+            "Job ID": "={{ $json.jobId }}",
+            "Status": "Processing"
+          },
+          "matchingColumns": [
+            "Timestamp"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job ID",
+              "displayName": "Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Result Link",
+              "displayName": "Result Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "name": "Update Status - Processing",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -7152,
+        -128
+      ],
+      "id": "de6bbcfd-b435-49d7-a2df-5103e5447d70",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "loXOzoUUfLiIsVRh",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 45,
+        "unit": "seconds"
+      },
+      "name": "Wait 45s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        -6928,
+        -128
+      ],
+      "id": "e6daee8c-39b7-4217-b7ed-80e9bb9c50d0",
+      "webhookId": "3d1dbd56-252c-4a3d-a467-e79fde19a1d6"
+    },
+    {
+      "parameters": {
+        "url": "REPLACE_SERVER_URL/queue/job/{{ $json.jobId }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "name": "Check Job Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -6720,
+        -128
+      ],
+      "id": "9c6d37b4-1c32-4763-aec4-4df399a510b0"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.job.status }}",
+              "operation": "isEqual",
+              "value2": "completed"
+            }
+          ]
+        }
+      },
+      "name": "If Completed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -6528,
+        -128
+      ],
+      "id": "3612826e-c125-4272-8449-ec2c34375687"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.job.status }}",
+              "operation": "isEqual",
+              "value2": "failed"
+            }
+          ]
+        }
+      },
+      "name": "If Failed",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -6528,
+        32
+      ],
+      "id": "eaf6467a-cf11-4e01-8bf1-c91981f0797c"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU",
+          "mode": "list",
+          "cachedResultName": "ClarityIQ Response Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1456283890,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit#gid=1456283890"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $('Parse Form Data').item.json['Timestamp'] || $json['Timestamp'] }}",
+            "Job ID": "={{ $('Parse Form Data').item.json.jobId || $json.job.id }}",
+            "Status": "Complete",
+            "Result Link": "={{ $json.job.results[0]?.webViewLink || '' }}"
+          },
+          "matchingColumns": [
+            "Timestamp"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job ID",
+              "displayName": "Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Result Link",
+              "displayName": "Result Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "name": "Update Status - Complete",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -6304,
+        -192
+      ],
+      "id": "be202b06-d20f-400f-92e9-a52e22d1dd70",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "loXOzoUUfLiIsVRh",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "automation@yourdomain.com",
+        "toEmail": "={{ $('Parse Form Data').item.json.email }}",
+        "subject": "Clarity Recordings Ready - {{ $('Parse Form Data').item.json.customerName }}",
+        "text": "Your Clarity recording download is complete.\n\nRecordings processed: {{ $json.job.recordingsCompleted }}\nFailed: {{ $json.job.recordingsFailed }}\n\nFirst file link: {{ $json.job.results[0]?.webViewLink || 'See sheet for links' }}\n\nThank you!",
+        "options": {}
+      },
+      "name": "Send Completion Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        -6096,
+        -192
+      ],
+      "id": "b7d87555-49e8-4a7d-a291-daf4cc87520c",
+      "webhookId": "f3e6d9a2-58cc-4051-8f6e-1bbab9abdb49",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU",
+          "mode": "list",
+          "cachedResultName": "ClarityIQ Response Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1456283890,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit#gid=1456283890"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $('Parse Form Data').item.json['Timestamp'] || $json['Timestamp'] }}",
+            "Job ID": "={{ $('Parse Form Data').item.json.jobId || $json.job?.id || '' }}",
+            "Status": "Failed",
+            "Result Link": "={{ $json.job?.error || 'Job failed' }}"
+          },
+          "matchingColumns": [
+            "Timestamp"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job ID",
+              "displayName": "Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Result Link",
+              "displayName": "Result Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "name": "Update Status - Failed",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -6304,
+        96
+      ],
+      "id": "c98682dd-a2f2-4849-91eb-e89dbb97f81b",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "loXOzoUUfLiIsVRh",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU",
+          "mode": "list",
+          "cachedResultName": "ClarityIQ Response Sheet",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1456283890,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14UERNnw7x5CMl155SUcfhJdf3P8-vStuTlU96LICTIU/edit#gid=1456283890"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{$json['Timestamp']}}",
+            "Status": "Queued"
+          },
+          "matchingColumns": [
+            "Timestamp"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email Address",
+              "displayName": "Email Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Customer Name",
+              "displayName": "Customer Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Email Submitted",
+              "displayName": "Email Submitted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Clarity API Token",
+              "displayName": "Clarity API Token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Clarity Project ID",
+              "displayName": "Clarity Project ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Clarity Cookies JSON",
+              "displayName": "Clarity Cookies JSON",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Max Recordings",
+              "displayName": "Max Recordings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Job ID",
+              "displayName": "Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Result Link",
+              "displayName": "Result Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -7568,
+        -128
+      ],
+      "id": "68e794e0-3e2d-410a-9cd1-e979bb76884c",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "loXOzoUUfLiIsVRh",
+          "name": "Google Sheets account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parse Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Form Data": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Queue Batch Capture": {
+      "main": [
+        [
+          {
+            "node": "Update Status - Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status - Processing": {
+      "main": [
+        [
+          {
+            "node": "Wait 45s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 45s": {
+      "main": [
+        [
+          {
+            "node": "Check Job Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Job Status": {
+      "main": [
+        [
+          {
+            "node": "If Completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Completed": {
+      "main": [
+        [
+          {
+            "node": "Update Status - Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Status - Complete": {
+      "main": [
+        [
+          {
+            "node": "Send Completion Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Failed": {
+      "main": [
+        [
+          {
+            "node": "Update Status - Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Queue Batch Capture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "0c594ca4-0cf6-4281-ad02-813c4e9cffad",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0dc0dcbef6d4dd322f49534de4193c4c2b09045e09cf59c4fa35cf2412704cac"
+  },
+  "id": "btOZRdQHi15-UolyyxMH0",
+  "tags": []
+}
